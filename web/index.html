@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Downrange · Rocket landing lab</title>
+<link rel="icon" href="assets/mark.svg?v=4">
+<link rel="stylesheet" href="style.css?v=4">
+<script type="module" src="app.mjs?v=4"></script>
+</head>
+<body>
+<header>
+  <h1><img src="assets/mark.svg?v=4" alt="" width="34" height="34">Downrange</h1>
+  <nav aria-label="Workspace"><button id="flightTab" aria-pressed="true">Flight</button><button id="trainingTab" aria-pressed="false">Training</button></nav>
+  <button id="method" aria-label="How it works"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M10 9v5m0-9v1"/></svg><span>How it works</span></button>
+  <button class="outline" id="export" aria-label="Export CSV" disabled><svg viewBox="0 0 20 20"><path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/></svg><span>Export CSV</span></button>
+</header>
+<main>
+  <p id="load" role="status">Preparing the flight deck…</p>
+  <section id="flight" hidden>
+    <div id="stage">
+      <canvas id="scene" aria-label="3D view of a simulated booster landing on a fixed offshore platform. Use the camera controls for other views."></canvas>
+      <div class="shade"></div>
+      <div class="scenario">
+        <div class="group"><select id="scenario" aria-label="Flight scenario"></select>
+          <button id="edit" aria-label="Edit start" title="Edit starting conditions"><svg viewBox="0 0 20 20"><path d="M3 5h5m4 0h5M3 15h9m4 0h1M10 3v4m4 6v4M3 10h1m4 0h9M6 8v4"/></svg></button>
+        </div>
+        <label>Controller <select id="policy" aria-label="Controller"></select></label>
+      </div>
+      <div class="cameras">
+        <div class="tabs" id="camera" role="group" aria-label="Camera">
+          <button value="chase" aria-pressed="true">Chase</button><button value="onboard" aria-pressed="false">Onboard</button><button value="pad" aria-pressed="false">Pad</button><button value="orbit" aria-pressed="false">Orbit</button><button value="wide" aria-pressed="false">Wide</button>
+        </div>
+        <span id="hint" hidden>Drag or use the arrow keys to orbit</span>
+      </div>
+      <div id="altimeter" aria-hidden="true"><span>ALT · M</span><svg id="tape" viewBox="0 0 105 238"></svg></div>
+      <div id="conditions" class="conditions">
+        <button id="paths" aria-pressed="true"><svg viewBox="0 0 20 20"><circle cx="4" cy="15" r="2"/><circle cx="16" cy="5" r="2"/><path d="M6 15c12 0-5-10 8-10"/></svg>Trajectory</button>
+        <span id="wind"></span>
+      </div>
+      <section class="glass" id="outcome" hidden><div class="row"><h2>Landing checks</h2><button id="dismiss" aria-label="Close landing checks">Close</button></div><p id="reason"></p><div id="criteria"></div></section>
+      <section class="glass" id="graphs" hidden>
+        <div class="row"><h2>Flight trace</h2><button id="hideTrace" aria-label="Close trace">Close</button></div>
+        <div id="channels" class="tabs" role="group" aria-label="Trace channel"><button value="vy" aria-pressed="true">Speed</button><button value="throttle" aria-pressed="false">Thrust</button><button value="theta" aria-pressed="false">Tilt</button><button value="fuel" aria-pressed="false">Fuel</button></div>
+        <div id="trace"></div>
+        <div class="row"><span id="axis"></span><span>Click to seek</span></div>
+      </section>
+      <div class="player glass">
+        <button id="restart" title="Restart" aria-label="Restart"><svg viewBox="0 0 20 20"><path d="M4 8a6.5 6.5 0 1 1 .6 6M4 3v5h5"/></svg></button>
+        <button id="play" class="primary" aria-label="Play">Play</button>
+        <button id="end" title="Jump to outcome" aria-label="Jump to outcome"><svg viewBox="0 0 20 20"><path d="M5 4v12l8-6Z M16 4v12"/></svg></button>
+        <select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+        <div class="ruler"><div id="ticks"></div><input type="range" id="seek" aria-label="Flight time" min="0" value="0"></div>
+        <output id="clock"></output>
+        <button id="showTrace" class="outline" aria-label="Flight trace" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="M1 11h4l3-8 4 14 3-9 2 3h2"/></svg><span>Flight trace</span></button>
+      </div>
+    </div>
+    <aside id="instruments" class="glass">
+      <div class="row"><h2>Telemetry</h2><div id="status" role="status"></div></div>
+      <div class="stats">
+        <div>Foot clearance<b id="height"></b></div><div>Vertical speed<b id="vertical"></b></div>
+        <div>Pad offset<b id="offset"></b></div><div>Lateral speed<b id="lateral"></b></div>
+      </div>
+      <div class="row orientation">
+        <svg id="attitude" viewBox="-58 -55 116 110" role="img" aria-label="Body angle and vectored thrust"></svg>
+        <div><p>Body tilt <b id="tilt"></b></p><p>Gimbal <b id="nozzle"></b></p><p>Spin <b id="spin"></b></p></div>
+      </div>
+      <h2 id="propulsion">Propulsion</h2>
+      <div id="meters"></div>
+    </aside>
+  </section>
+  <section id="training" hidden>
+    <div class="row trainingHeading"><h2>Policy training</h2><span class="tag">Cross-entropy search</span></div>
+    <div class="layout">
+      <section class="chartPanel" id="ensemble">
+        <div class="row"><h2>Flight paths</h2><span class="tag" id="setName">Standard</span></div>
+        <p id="counts"></p><div id="pathsPlot"></div>
+        <div class="row" id="key"><span>Landed</span><span>Failed</span><span>Pad centre · 0 m</span></div>
+      </section>
+      <section class="chartPanel">
+        <div class="row"><h2>Learning curve</h2><select id="run" aria-label="Training run"><option value="baseline">Original training</option><option value="economy">Fuel fine-tune</option></select></div>
+        <p id="summary"></p><div id="curve"></div>
+        <label class="row">Generation <output id="generation"></output><input type="range" id="round" aria-label="Generation" min="0"></label>
+        <div class="row checkpoint"><div><b id="validation"></b><p id="reward"></p></div><button class="outline" id="fly">Fly checkpoint</button></div>
+      </section>
+      <aside>
+        <h2>Fine-tune the controller</h2>
+        <p>Start with the trained weights. Increase the fuel penalty to encourage a shorter burn.</p>
+        <label class="row" for="price">Penalty per kg <output id="cost"></output></label>
+        <input type="range" min="0" max="0.6" step="0.01" value="0.25" id="price">
+        <label class="row" for="seed">Random seed <input type="number" id="seed" min="1" max="999999" step="1" value="7813" required></label>
+        <button class="primary" id="train">Train 6,144 flights</button>
+        <p id="progress" role="status">Runs locally. The result stays in this tab until you reload or train again.</p>
+      </aside>
+    </div>
+    <section class="report">
+      <div class="row"><h2>Landing performance</h2><div class="tabs" id="suite" role="group" aria-label="Evaluation conditions"><button value="standard" aria-pressed="true">Standard</button><button value="stress" aria-pressed="false">Stress</button></div></div>
+      <p id="suiteNote"></p>
+      <div class="table"><table><thead><tr><th>Controller</th><th>Landed</th><th>Success</th><th>Fuel used</th><th>Top failure</th><th>Replay</th></tr></thead><tbody id="scores"></tbody></table></div>
+      <p>Each controller flies the same 200 starts per set. Fuel is the mean across all attempts, including early crashes. Replay uses your current scenario.</p>
+    </section>
+  <footer class="row"><span>Downrange · 2D booster simulation</span><span>Earth gravity · Fixed platform · 20 Hz</span></footer></section>
+</main>
+<dialog id="settings" aria-labelledby="editTitle">
+  <form id="params"><div class="row"><h2 id="editTitle">Starting conditions</h2><button type="button" id="cancel">Cancel</button></div>
+    <p>Positive offset and drift point right. Positive tilt leans right. Wind is a horizontal acceleration with a changing gust.</p>
+    <div id="fields"></div>
+    <button class="primary">Simulate flight</button>
+  </form>
+</dialog>
+<dialog id="notes" aria-labelledby="aboutTitle">
+  <div class="row"><h2 id="aboutTitle">Landing a booster</h2><button id="close">Close</button></div>
+  <p>Press Play to watch the trained controller. Keep Coastal approach selected and try On/off rules to see a tilt failure. In Training, drag Generation to 10 and choose Fly checkpoint to see what changed. Chase follows the vehicle. Onboard looks down at the deck. Pad tracks the rocket from deck height. Drag in Orbit to rotate, or choose Wide for the whole flight. The cyan line shows the path flown. Amber dashes project the remaining path under this controller, with a ring at the final horizontal position. Onboard hides the lines. Use the time slider or arrow keys to inspect a single sample.</p>
+  <h3>Steering and fuel</h3>
+  <p>The main engine provides up to 220 kN. Its thrust vector can pivot 8° to either side, relative to the body. The two fixed side jets deliver up to 4 kN each. Firing the left jet pushes the nose right. The gauge exaggerates angular movement for visibility.</p>
+  <h3>First contact</h3>
+  <p>Both feet must be over the 16 m pad. Vertical speed must be at most 2.5 m/s, sideways speed 1.25 m/s, tilt 6° and spin 10°/s. All limits use absolute values. The final sample shows the engine command just before contact. The model stops there.</p>
+  <h3>How it learns</h3>
+  <p>On/off rules switch the engine between full thrust and coasting at fixed speed limits. Starter uses ten hand-set weights to vary thrust smoothly. Training adjusts those weights between flights. Each generation ranks 32 candidates on 12 shared starts and learns from the best seven. A separate set of 48 flights selects the highest average reward. Test flights are kept out of that choice.</p>
+  <p>Use Training to replay a generation or change the fuel penalty. Higher reward can come at the expense of successful landings. The stress set tests faster approaches, wider offsets, stronger gusts and less fuel.</p>
+  <p>The 3D scene visualizes a two-dimensional educational simulation. Smoke, ocean reflections and engine lighting are illustrative. The altitude tape measures clearance above the deck plane. All flight data and vehicle parameters are simulated. No real launch or spacecraft data is used.</p>
+</dialog>
+</body>
+</html>
