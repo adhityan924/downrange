@@ -53,3 +53,21 @@ Four small plots share the full simulated time window. Each plot includes zero a
 ## Optical camera change
 
 The outgoing viewpoint dissolves over 380 ms. The renderer captures the current flight sample before switching lenses. This keeps the horizon continuous and leaves playback controls and numeric readings sharp. Another camera choice discards the previous frame. Reduced motion shows the result immediately.
+
+## Neural guidance
+
+```mermaid
+flowchart LR
+  O[Flight observations] --> N[Policy network at 1 Hz]
+  N --> M[One of four braking profiles]
+  M --> F[Feedback at 20 Hz]
+  F --> S[Shared flight simulator]
+  S --> O
+  S --> R[Terminal reward]
+  R --> L[PPO or discrete SAC or Double DQN]
+  L --> N
+  L --> V[Validation selection]
+  V --> B[Standard and stress tests]
+```
+
+The command line and browser worker call the same learner. Replay loads saved inference weights. Retraining replaces only the current session result. The neural run selector changes the training method and hides the fuel control, which applies to the cross-entropy fine-tune.

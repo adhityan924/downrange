@@ -72,3 +72,21 @@ Both fine-tunes start at the trained controller with the same seed (7813), narro
 | 0.25 | 9 | 199 | 154 | 477.3 | 481.3 |
 
 Mean fuel across attempts can reward a crash that ends a flight early. The saving also appears when counting only successful flights, though the successful subsets differ. The higher penalty saved about 12% per stress attempt and reduced success by 2.5 percentage points in this paired experiment. This comparison uses one fine-tuning seed. Use the trained controller when landing reliability is the priority.
+
+## Neural braking experiment
+
+The neural policy sees height, vertical speed, deviation from a reference descent, fuel, absolute offset, absolute sideways speed, absolute tilt and a bias. A hidden layer of 12 tanh units feeds four outputs. Every 20 simulation steps the policy picks a braking and terminal speed pair from A through D. The feedback loop controls thrust and steering at each step. The final reward is the existing flight score at a fuel cost of 0.02, divided by 120. Earlier steps receive zero. The discount is 0.98.
+
+- **Proximal policy optimization (PPO)** calculates discounted returns against a learned value baseline. It stores the old action probabilities, normalizes advantages and runs four shuffled passes with a 0.2 clip. A helpful action becomes more likely until the clipped objective stops rewarding further increases.
+- **Discrete soft actor-critic (SAC)** learns a categorical policy and two critics. It sums over all four choices using the smaller predicted value and entropy temperature 0.08. This is a discrete adaptation of SAC.
+- **Double deep Q-learning (DQN)** explores with a decreasing probability of random actions. The online network selects the next action. A slower target network estimates its value. This separation reduces the incentive to chase an overestimate.
+
+SAC and DQN sample batches of 32 from up to 12,000 transitions. Target weights move 3% toward current weights per update. All networks use Adam. PPO uses only the current batch. Each round adds 64 flights. The 48 validation starts (52734) select by mean unscaled score, including the untrained checkpoint. Inference picks the highest output. Test seeds are 941297 and 721351.
+
+| Training seed | PPO standard / stress | SAC standard / stress | Double DQN standard / stress |
+| --- | --- | --- | --- |
+| 4182 | 82 / 27 | 66 / 12 | 74 / 25 |
+| 7312 | 77 / 29 | 72 / 29 | 79 / 28 |
+| 9824 | 67 / 30 | 74 / 26 | 61 / 29 |
+
+Each count is out of 200. Repeated seeds change training and reuse the same test sets. They measure training variability on one benchmark. The learning curve shows validation landings. The paths plot samples 48 test flights. The table uses all 200. Manual replay uses the chosen scenario. These numbers answer different questions.

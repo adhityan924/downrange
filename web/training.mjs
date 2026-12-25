@@ -6,6 +6,12 @@ const number=n=>n.toLocaleString('en-US');
 
 export function setupTraining(data,names,fly,onFit){
   let curve,suite='standard',worker;
+  const lessons={
+    ppo:'PPO uses recent flights. It limits the incentive to change an action’s probability too far in one update.',
+    sac:'Discrete SAC replays earlier decisions. Two critics score each braking mode and an exploration bonus rewards variety.',
+    dqn:'Double DQN estimates future reward for each mode. One network chooses the next action and a slower copy scores it.'
+  };
+  const initialLesson=$('lesson').textContent;
   const run=()=>data[$('run').value];
   const current=()=>run().curve[+$('round').value];
   function showRound(){
@@ -22,6 +28,12 @@ export function setupTraining(data,names,fly,onFit){
     showRound();
   }
   function changeRun(){
+    const kind=run().best.weights.algorithm;
+    $('methodName').textContent=names[kind]||'Cross-entropy search';
+    $('trainTitle').textContent=kind?'Train '+names[kind]:'Fine-tune the controller';
+    $('lesson').textContent=kind?lessons[kind]+' Choose a seed to retrain from scratch.':initialLesson;
+    $('price').hidden=$('cost').parentElement.hidden=!!kind;
+    if(!worker)$('train').textContent=kind?'Train 2,048 flights':'Train 6,144 flights';
     $('round').max=run().rounds;
     $('round').value=run().best.round;
     $('summary').textContent='Validation success (%) by generation · '+number(run().attempts)+' training flights · Seed '+run().seed+' · '+run().price.toFixed(2)+' penalty/kg';
@@ -49,19 +61,20 @@ export function setupTraining(data,names,fly,onFit){
   function finish(message){
     worker?.terminate();worker=null;
     $('progress').textContent=message;
-    $('price').disabled=$('seed').disabled=false;
-    $('train').textContent='Train 6,144 flights';
+    $('run').disabled=$('price').disabled=$('seed').disabled=false;
+    changeRun();
   }
   function tune(){
     if(worker){finish('Training stopped. Earlier controllers are unchanged.');return}
     if(!$('seed').reportValidity())return;
     const price=+$('price').value,seed=+$('seed').value;
-    $('price').disabled=$('seed').disabled=true;
+    const algorithm=run().best.weights.algorithm;
+    $('run').disabled=$('price').disabled=$('seed').disabled=true;
     $('train').textContent='Cancel training';
-    $('progress').textContent='Starting local search…';
+    $('progress').textContent='Starting local training…';
     const failed=()=>finish('Training failed. The saved controllers remain available. Try again.');
     try{
-      worker=new Worker(new URL('./worker.mjs',import.meta.url),{type:'module'});
+      worker=new Worker(new URL('./worker.mjs?v=5',import.meta.url),{type:'module'});
       worker.onerror=failed;
       worker.onmessage=({data:message})=>{
         if(message.progress){
@@ -76,17 +89,17 @@ export function setupTraining(data,names,fly,onFit){
         data.scores.session=message.scores;
         if(!$('run').querySelector('[value=session]'))$('run').add(new Option('My training','session'));
         $('run').value='session';
-        changeRun();report();
+        report();
         finish('Selected generation '+message.run.best.round+'. Choose Fly in the table to replay your controller.');
       };
-      worker.postMessage({price,seed,initial:data.models.trained});
+      worker.postMessage({algorithm,price,seed,initial:data.models.trained});
     }catch{failed()}
   }
   $('round').oninput=showRound;
   $('run').onchange=changeRun;
   $('price').oninput=()=>$('cost').textContent=Number($('price').value).toFixed(2);
   $('price').oninput();
-  $('fly').onclick=()=>fly('checkpoint',current().weights,'Checkpoint · '+current().round);
+  $('fly').onclick=()=>fly('checkpoint',current().weights,$('run').selectedOptions[0].text+' · '+current().round);
   $('train').onclick=tune;
   for(const button of $('suite').children)button.onclick=()=>{
     suite=button.value;

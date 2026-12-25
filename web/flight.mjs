@@ -1,3 +1,4 @@
+import {guidance} from './guidance.mjs';
 export const dt = 0.05, rad = Math.PI/180;
 export const rocket = {dry:9000, main:220, jet:4, gimbal:8, gravity:9.81, pad:8};
 export const clamp = (value, low, high) => Math.max(low,Math.min(high,value));
@@ -117,12 +118,13 @@ export function checks(s){
 
 export function simulate(start,weights,record=false){
   const s=initial(start),frames=record?[]:null;
-  let status='Timeout',effort=0;
+  let status='Timeout',effort=0,command=weights;
   for(let i=0;i<500;i++){
     let contact=clearance(s)<=0;
     if(!contact){
       s.wind=start.drift+start.gust*(.7*Math.sin(1.37*s.t+start.phase)+.3*Math.sin(2.61*s.t));
-      control(s,weights);
+      if(weights?.algorithm&&i%20===0)command=guidance(weights,s);
+      control(s,command);
       if(record)frames.push({...s});
       const previous=s.t;
       contact=step(s);

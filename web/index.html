@@ -6,7 +6,7 @@
 <title>Downrange · Rocket landing lab</title>
 <link rel="icon" href="assets/mark.svg?v=4">
 <link rel="stylesheet" href="style.css?v=4">
-<script type="module" src="app.mjs?v=4"></script>
+<script type="module" src="app.mjs?v=5"></script>
 </head>
 <body>
 <header>
@@ -70,7 +70,7 @@
     </aside>
   </section>
   <section id="training" hidden>
-    <div class="row trainingHeading"><h2>Policy training</h2><span class="tag">Cross-entropy search</span></div>
+    <div class="row trainingHeading"><h2>Policy training</h2><span class="tag" id="methodName">Cross-entropy search</span></div>
     <div class="layout">
       <section class="chartPanel" id="ensemble">
         <div class="row"><h2>Flight paths</h2><span class="tag" id="setName">Standard</span></div>
@@ -78,14 +78,14 @@
         <div class="row" id="key"><span>Landed</span><span>Failed</span><span>Pad centre · 0 m</span></div>
       </section>
       <section class="chartPanel">
-        <div class="row"><h2>Learning curve</h2><select id="run" aria-label="Training run"><option value="baseline">Original training</option><option value="economy">Fuel fine-tune</option></select></div>
+        <div class="row"><h2>Learning curve</h2><select id="run" aria-label="Training run"><option value="baseline">Original training</option><option value="economy">Fuel fine-tune</option><option value="ppo">PPO</option><option value="sac">Discrete SAC</option><option value="dqn">Double DQN</option></select></div>
         <p id="summary"></p><div id="curve"></div>
         <label class="row">Generation <output id="generation"></output><input type="range" id="round" aria-label="Generation" min="0"></label>
         <div class="row checkpoint"><div><b id="validation"></b><p id="reward"></p></div><button class="outline" id="fly">Fly checkpoint</button></div>
       </section>
       <aside>
-        <h2>Fine-tune the controller</h2>
-        <p>Start with the trained weights. Increase the fuel penalty to encourage a shorter burn.</p>
+        <h2 id="trainTitle">Fine-tune the controller</h2>
+        <p id="lesson">Start with the trained weights. Increase the fuel penalty to encourage a shorter burn.</p>
         <label class="row" for="price">Penalty per kg <output id="cost"></output></label>
         <input type="range" min="0" max="0.6" step="0.01" value="0.25" id="price">
         <label class="row" for="seed">Random seed <input type="number" id="seed" min="1" max="999999" step="1" value="7813" required></label>
@@ -97,6 +97,7 @@
       <div class="row"><h2>Landing performance</h2><div class="tabs" id="suite" role="group" aria-label="Evaluation conditions"><button value="standard" aria-pressed="true">Standard</button><button value="stress" aria-pressed="false">Stress</button></div></div>
       <p id="suiteNote"></p>
       <div class="table"><table><thead><tr><th>Controller</th><th>Landed</th><th>Success</th><th>Fuel used</th><th>Top failure</th><th>Replay</th></tr></thead><tbody id="scores"></tbody></table></div>
+      <p>Once per second, PPO, discrete SAC and Double DQN choose from four braking profiles. Fixed A through D each use one profile throughout. Trained and Fuel saver optimize steering as well as braking.</p>
       <p>Each controller flies the same 200 starts per set. Fuel is the mean across all attempts, including early crashes. Replay uses your current scenario.</p>
     </section>
   <footer class="row"><span>Downrange · 2D booster simulation</span><span>Earth gravity · Fixed platform · 20 Hz</span></footer></section>
@@ -117,6 +118,7 @@
   <p>Both feet must be over the 16 m pad. Vertical speed must be at most 2.5 m/s, sideways speed 1.25 m/s, tilt 6° and spin 10°/s. All limits use absolute values. The final sample shows the engine command just before contact. The model stops there.</p>
   <h3>How it learns</h3>
   <p>On/off rules switch the engine between full thrust and coasting at fixed speed limits. Starter uses ten hand-set weights to vary thrust smoothly. Training adjusts those weights between flights. Each generation ranks 32 candidates on 12 shared starts and learns from the best seven. A separate set of 48 flights selects the highest average reward. Test flights are kept out of that choice.</p>
+  <p>For neural guidance, open Training and change Original training to PPO, discrete SAC or Double DQN. Each model chooses one of four descent speeds based on height, speed, fuel and alignment. The same steering system turns those choices into engine commands. Compare the first and best checkpoints, then train a fresh network with a different seed.</p>
   <p>Use Training to replay a generation or change the fuel penalty. Higher reward can come at the expense of successful landings. The stress set tests faster approaches, wider offsets, stronger gusts and less fuel.</p>
   <p>The 3D scene visualizes a two-dimensional educational simulation. Smoke, ocean reflections and engine lighting are illustrative. The altitude tape measures clearance above the deck plane. All flight data and vehicle parameters are simulated. No real launch or spacecraft data is used.</p>
 </dialog>

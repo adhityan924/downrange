@@ -1,12 +1,13 @@
 import {simulate,examples,clearance,clamp,rad,rocket,flightCSV,checks,dt} from './flight.mjs';
 import {drawScene,prepare,orbit} from './scene.mjs?v=4';
 import {chart,channels,attitude,altitude,ruler} from './charts.mjs?v=4';
-import {setupTraining} from './training.mjs?v=4';
+import {setupTraining} from './training.mjs?v=5';
 
 const $=id=>document.getElementById(id);
 const scene=$('scene'),instrument=attitude($('attitude'));
 const starts={...examples};
-const names={rules:'On/off rules',starter:'Starter',early:'Generation 10',trained:'Trained',economy:'Fuel saver'};
+const names={rules:'On/off rules',starter:'Starter',early:'Generation 10',trained:'Trained',economy:'Fuel saver',
+  ppo:'PPO',sac:'Discrete SAC',dqn:'Double DQN',fixed0:'Fixed A',fixed1:'Fixed B',fixed2:'Fixed C',fixed3:'Fixed D'};
 const specs={
   x:['Pad offset (m)',-50,50],y:['Center height (m)',30,175],
   vx:['Lateral speed (m/s)',-8,8],vy:['Vertical speed (m/s)',-38,-2],
@@ -297,7 +298,13 @@ try{
   await prepare(scene);
   const response=await fetch('policies.json');
   if(!response.ok)throw Error('Missing policies');
-  init(await response.json());
+  const data=await response.json();
+  const guidance=await fetch('guidance.json');
+  if(!guidance.ok)throw Error('Missing guidance checkpoints');
+  const {runs,models,scores}=await guidance.json();
+  Object.assign(data.models,models);
+  Object.assign(data.scores,scores);
+  init(Object.assign(data,runs));
 }catch(error){
   console.error(error);
   $('load').hidden=false;$('flight').hidden=true;
