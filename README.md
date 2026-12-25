@@ -29,6 +29,8 @@ This is reinforcement learning by direct policy search using the cross-entropy m
 
 I would choose Trained for reliability on these test sets. Fuel saver uses 95 kg less per stress attempt but loses 11 landings. The starter is deliberately weak. These comparisons do not establish that learning beats all classical controllers.
 
+**Could an early crash explain the fuel savings?** In a separate experiment, I gave both controllers the same fine-tuning budget and changed only the fuel penalty. On the 122 stress starts where both landed, Fuel saver used 64.9 kg less on average. [Reproduce the paired comparison](MODEL.md#did-both-controllers-land-on-the-same-starts) to see why a net loss of five landings hides 69 changes in outcome.
+
 ## Can a neural network learn when to brake?
 
 Open **Training**, choose **PPO** in the learning curve menu and compare generation 0 with 32. The validation result changes from 0 to 17 landings out of 48. Select **Fly checkpoint** to see one flight. Change to **Double DQN** or **Discrete SAC** and train again with the same seed. Switch between Standard and Stress, then inspect the most common failure.

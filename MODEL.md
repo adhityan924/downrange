@@ -71,7 +71,20 @@ Both fine-tunes start at the trained controller with the same seed (7813), narro
 | 0.02 | 14 | 200 | 159 | 542.2 | 541.9 |
 | 0.25 | 9 | 199 | 154 | 477.3 | 481.3 |
 
-Mean fuel across attempts can reward a crash that ends a flight early. The saving also appears when counting only successful flights, though the successful subsets differ. The higher penalty saved about 12% per stress attempt and reduced success by 2.5 percentage points in this paired experiment. This comparison uses one fine-tuning seed. Use the trained controller when landing reliability is the priority.
+### Did both controllers land on the same starts?
+
+The five-landing gap hides 69 starts where the outcome changed. Each controller flew the same 200 stress starts. Each start appears in one cell.
+
+| Control (0.02) | Fuel saver landed | Fuel saver failed |
+| --- | ---: | ---: |
+| Landed | 122 | 37 |
+| Failed | 32 | 9 |
+
+An early crash can save fuel. To remove that effect, compare the fuel burned by the two controllers on each of the 122 starts where both landed. Fuel saver used less on all 122, averaging **64.9 kg saved per shared landing**. This comparison excludes the other 78 starts. Subtracting the averages in the last column of the earlier table would mix different sets of flights.
+
+For reliability, the control landed on 37 starts that Fuel saver missed. Fuel saver recovered 32 others. That leaves five fewer landings in 200 attempts for Fuel saver, a drop of 2.5 percentage points for this training seed.
+
+From the repository root with Node 24, run `node --test --test-name-pattern="same-budget comparison" learning.test.mjs`. The test retrains the control, flies both policies from the same starts and prints the four counts and the mean saving.
 
 ## Neural braking experiment
 

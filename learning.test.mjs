@@ -29,7 +29,7 @@ test('evaluation does not reuse validation starts and each condition has 200 uni
   assert.equal(new Set(cases.map(s=>JSON.stringify(s))).size,448);
 });
 
-test('same-budget comparison reproduces the fuel versus landing trade-off',()=>{
+test('same-budget comparison reproduces the fuel versus landing trade-off',t=>{
   const control=train({initial:archive.models.trained,price:.02,seed:archive.economy.seed,
     fine:true,rounds:archive.economy.rounds});
   assert.equal(control.attempts,archive.economy.attempts);
@@ -39,6 +39,24 @@ test('same-budget comparison reproduces the fuel versus landing trade-off',()=>{
   assert.equal(original.landed-saver.landed,5);
   assert.equal(Math.round(original.meanFuel-saver.meanFuel),65);
   assert.ok(original.landingFuel>saver.landingFuel);
+
+  const outcomes={both:0,controlOnly:0,saverOnly:0,neither:0};
+  let saved=0;
+  for(const start of cases){
+    const a=simulate(start,control.best.weights);
+    const b=simulate(start,archive.economy.best.weights);
+    if(a.status==='Landed' && b.status==='Landed'){
+      outcomes.both++;
+      assert.ok(b.burn<a.burn);
+      saved+=a.burn-b.burn;
+    }else if(a.status==='Landed')outcomes.controlOnly++;
+    else if(b.status==='Landed')outcomes.saverOnly++;
+    else outcomes.neither++;
+  }
+  assert.deepEqual(outcomes,{both:122,controlOnly:37,saverOnly:32,neither:9});
+  const meanSaving=(saved/outcomes.both).toFixed(1);
+  assert.equal(meanSaving,'64.9');
+  t.diagnostic(`Stress: ${JSON.stringify(outcomes)}. Mean fuel saved on shared landings: ${meanSaving} kg.`);
 });
 
 test('both result tables exactly match fresh simulations of all saved models',()=>{
